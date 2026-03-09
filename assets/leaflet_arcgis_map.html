@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ArcGIS Imagery Map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        /* Ensures the map fills the whole WebView */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        #map {
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <script>
+        var map;
+        var currentMarker = null;
+        var currentCircle = null;
+
+        function initializeMap(lat, lon, zoomLevel) {
+            // Initialize the map only once
+            if (map == undefined) {
+                var location = [lat, lon];
+
+                map = L.map('map', {
+                    center: location,
+                    zoom: zoomLevel,
+                    attributionControl: false,
+                    zoomControl: true,
+                    scrollWheelZoom: true 
+                });
+
+                // ArcGIS World Imagery Tile Layer
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 19,
+                    attribution: 'Source: Esri, Maxar, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA FSA, USGS, Aerogrid, IGN, IGP, and the GIS User Community'
+                }).addTo(map);
+
+                // Initialize with the default point
+                updateGpsLocation(lat, lon, 20); 
+            }
+        }
+
+        /**
+         * Called by B4A code to update the map with new GPS coordinates.
+         * @param {number} lat - Latitude
+         * @param {number} lon - Longitude
+         * @param {number} radius - Accuracy radius in meters (e.g., 10.5)
+         */
+        function updateGpsLocation(lat, lon, radius) {
+            var location = [lat, lon];
+            
+            // 1. Remove previous marker and circle
+            if (currentMarker) {
+                map.removeLayer(currentMarker);
+            }
+            if (currentCircle) {
+                map.removeLayer(currentCircle);
+            }
+
+            // 2. Center the map on the new location and keep the current zoom level
+            map.setView(location, map.getZoom());
+
+            // 3. Add the Circle (Accuracy Indicator)
+            currentCircle = L.circle(location, {
+                color: 'blue',       
+                fillColor: '#007FFF', 
+                fillOpacity: 0.2,     
+                radius: radius        
+            }).addTo(map);
+
+            // 4. Add the Marker (Exact Point)
+            currentMarker = L.marker(location).addTo(map)
+                .bindPopup("Accuracy: " + radius.toFixed(1) + "m")
+                .openPopup();
+        }
+
+        // Call initializeMap with an initial point to load the map right away 
+        // Use a default location for your study area.
+        initializeMap(14.5995, 120.9842, 17); 
+    </script>
+</body>
+</html>
